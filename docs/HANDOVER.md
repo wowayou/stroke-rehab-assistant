@@ -1,7 +1,43 @@
 # 交接文档（HANDOVER）
 
 > 写给接手本项目的下一位开发者/AI。目的：让你在**不了解任何历史对话**的情况下安全接手。
-> 交接日期：2026-08-01。交接时项目状态：**v0.2，功能完整，全部测试通过，无任何进行中的半成品工作。**
+> 首次交接：2026-08-01。当前状态和下一步以下文为准。
+
+## 换机续作：v0.2.41 待发布（2026-11-30）
+
+**代码与交接都在 `origin/fix/full-review-2026-11-30`**。功能提交是 `14351e5`，其后一条提交只更新交接文档，不影响发布内容。`origin/main` 交接时仍为 `ac915d5`，正式站仍是下节的 v0.2.40。本次改动及本地验证见 [变更记录](CHANGELOG.md)；v0.2.41 的生产验收与真机复测未做。
+
+在另一台机器的仓库根目录（笔记本 WSL 为 `~/Dev/my-projects/stroke-rehab-assistant`），先 `git fetch origin`，再用 `git show origin/fix/full-review-2026-11-30:docs/HANDOVER.md` 读取本交接，无需切分支。Git 只同步代码和文档，不同步患者记录或 Wrangler 凭证。
+
+**准备发布时**：先按 §1.2、§3 确认生产账号和线上基线，再从仓库根目录执行下面的命令。工作区有改动、本地 `main` 超前或不能快进时停下核对，不做强制覆盖，也不用 `ALLOW_DIRTY=1`。
+
+```bash
+(
+  set -e
+  git fetch origin
+  status=$(git status --porcelain)
+  if [ -n "$status" ]; then
+    git status --short
+    exit 1
+  fi
+  git switch main
+  git merge --ff-only origin/main
+  test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+  release=origin/fix/full-review-2026-11-30
+  git merge-base --is-ancestor 14351e5 "$release"
+  git diff --exit-code 14351e5 "$release" -- . ':(exclude)docs/'
+  git merge --ff-only "$release"
+  test "$(git rev-parse HEAD)" = "$(git rev-parse "$release")"
+  git log -2 --oneline
+  git push origin main
+  unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY ALLOW_DIRTY
+  ./deploy.sh
+)
+```
+
+**部署之后**：把 `main` 提交号及 Pages 部署 ID 或该次部署的专属网址交给验收方。若 Wrangler 超时或只显示正式站网址，先用 `wrangler pages deployment list --project-name stroke-rehab-assistant` 核对，别直接重跑。核对正式站 23 个运行文件（首页仅部署戳不同）、首页安全头和 `/sw.js` 的 `no-cache`、无 CSP（见 §3）；在隔离浏览器用合成记录检查新版离线缓存和断网重开。验收通过后再更新本文「当前生产版本」和 [变更记录](CHANGELOG.md)，记为 v0.2.41。
+
+本次没有数据格式变更。患者不用清除站点数据；部署后关闭所有旧页面，联网重新打开才能使用新版。
 
 ## 当前生产版本（2026-11-20，v0.2.40）
 
