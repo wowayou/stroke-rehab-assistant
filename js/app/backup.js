@@ -98,7 +98,7 @@ function openBackupWarning() {
       <b>换手机或换网址时</b><br>先在这里下载备份并确认文件已保存，再到新网址的「设置 → 从备份恢复」选择这份文件。核对记录齐全后再使用新网址；旧网址的数据不会自动搬过去。
     </div>`}
     ${IN_WECHAT ? `
-    <div class="notice danger"><b>微信里不能下载文件</b><br>可以把备份内容复制下来，粘贴到手机自带的「备忘录」（内容多时比发微信更稳妥）或微信「文件传输助手」保存。以后在任何浏览器里点「设置 → 粘贴备份内容恢复」就能恢复。</div>
+    <div class="notice danger"><b>微信里不能下载文件</b><br>可以把备份内容复制下来，粘贴到手机自带的「备忘录」（内容多时比发微信更稳妥）或微信「文件传输助手」保存。以后在任何浏览器里打开「设置」，点「从备份恢复」下面的「点这里粘贴恢复」就能恢复。</div>
     <button class="btn block" id="backup-copy">📋 复制备份内容</button>
     <div class="muted" style="margin-top:0.4rem">${WECHAT_ADVICE}搬过去之前，先用这份备份把记录恢复到浏览器里。</div>` : `
     <button class="btn block" id="backup-plain">下载普通备份</button>`}

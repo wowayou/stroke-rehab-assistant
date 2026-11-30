@@ -155,9 +155,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   margin-bottom: var(--space-3); line-height: 1.5;
 }
 .card-meta { color: var(--text-2); background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 0.1rem 0.45rem; font-size: 0.85rem; font-weight: 500; }
-.card-title .more { margin-left: auto; font-size: 0.85rem; color: var(--primary); font-weight: 400; }
 .muted { color: var(--text-2); font-size: 0.9rem; }
-.section-gap { height: 0.3rem; }
 
 /* ---------- 按钮 ---------- */
 .btn {
@@ -576,8 +574,6 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
   border: 2px solid var(--border); background: #fff; display: inline-block; flex-shrink: 0;
 }
 .dose-dot.taken { background: var(--green); border-color: var(--green); }
-/* 还没到时间：虚线空心，和"到点没核对"的实线空心区分开（形状区分，不只靠颜色） */
-.dose-dot.pending { border-style: dashed; border-color: var(--text-2); background: transparent; }
 .day-score { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .day-score.ok { color: var(--green); }
 .day-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; font-size: 0.85rem; color: var(--text-2); margin-bottom: 0.3rem; }
@@ -657,9 +653,6 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
   border: 1.5px solid var(--border); background: var(--card); font-size: 1rem;
   display: inline-flex; align-items: center; gap: 0.4rem;
 }
-
-.adherence-ring { display: flex; align-items: center; gap: 1rem; }
-.ring-num { font-size: 2rem; font-weight: 800; color: var(--green); }
 
 /* ---------- 知识页 ----------
    分类标题（section-label）+ 一张分组卡（list-group）内放文章行，
@@ -951,7 +944,6 @@ button.day-row:active, button.hist-day:active { background: var(--surface-hover)
 .day-go .dg-arrow { color: var(--text-2); font-size: 1.3rem; flex-shrink: 0; }
 .day-go .hd-right { color: var(--text-2); font-size: 0.9rem; flex-shrink: 0; }
 .day-go .day-score { flex-shrink: 0; }
-.day-score.pending { color: var(--orange); }
 /* 记录历史行：主体可点开修改，行尾删除 */
 .rec-open {
   flex: 1; min-width: 0; min-height: var(--touch-target);

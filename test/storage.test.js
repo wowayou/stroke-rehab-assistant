@@ -353,8 +353,10 @@ assert(Store.activeMeds().length === 1 && Store.stoppedMeds().length === 0, '撤
 Store.stopMed(mid, stopDay);
 
 const restartDay = Store.addDays(t, -1);
-const restarted = Store.restartMed(mid, restartDay);
-assert(restarted === true, 'restartMed 应保存成功');
+/* 医生重新开药 = 界面「登记新疗程」：addMed + previousCourseId */
+const oldMed = Store.data.meds.find(m => m.id === mid);
+const restarted = Store.addMed({ name: oldMed.name, dose: oldMed.dose, times: oldMed.times, note: oldMed.note, from: restartDay, previousCourseId: mid });
+assert(restarted === true, '登记新疗程应保存成功');
 assert(Store.data.meds.length === 2, '重新服用应创建新疗程并保留旧疗程');
 assert(Store.stoppedMeds().length === 1 && Store.activeMeds().length === 1, '重新服用后应同时保留旧停用疗程和新疗程');
 assert(Store.medsOn(Store.addDays(stopDay, 1)).length === 0, '停药到重新服用之间不应计为应服');
@@ -386,6 +388,19 @@ assert(Store.updateMed(medA.id, { id: 'hijack' }) === true && Store.data.meds[0]
 assert(Store.addMed({ name: '甲药', times: ['08:00'], from: Store.addDays(t, -10), previousCourseId: medA.id }) === false, '新疗程与旧疗程重叠必须拒绝');
 assert(Store.addMed({ name: '甲药', times: ['08:00'], from: Store.addDays(t, -9), previousCourseId: medA.id }) === true, '停药次日开始的新疗程应成功');
 const medA2 = Store.data.meds[1];
+/* 疗程是单链：旧疗程已接过新疗程时再接一段，同一种药会在今日核对里出现两次 */
+assert(Store.addMed({ name: '甲药', times: ['08:00'], from: t, previousCourseId: medA.id }) === false, '同一段旧疗程不能再登记第二段新疗程');
+assert(/最新的那段疗程/.test(Store.actionError()), '拒绝第二段新疗程要说明原因，实际 ' + Store.actionError());
+assert(Store.medStatusOn(t).items.length === 1, '被拒绝后今日核对里这种药只出现一次');
+assert(Store.updateMed(medA2.id, { note: '新疗程备注' }) === true, '已登记的新疗程自身仍可正常修改');
+/* 旧版本已留下的分叉数据（同一旧疗程两段后继）不得因此锁死：仍可修改，只是不能再新接 */
+const forkedMeds = JSON.parse(JSON.stringify(Store.data.meds));
+Store.data.meds.push({ ...JSON.parse(JSON.stringify(medA2)), id: 'forkedcourse', from: t, trackFrom: t });
+assert(Store.save(), '准备旧版分叉数据');
+assert(Store.updateMed('forkedcourse', { note: '分叉疗程备注' }) === true, '已分叉的旧数据仍可修改');
+assert(Store.updateMed('forkedcourse', { previousCourseId: '' }) === true && Store.updateMed('forkedcourse', { previousCourseId: medA.id }) === false, '解开后不能再改接回已有后继的旧疗程');
+Store.data.meds = forkedMeds;
+assert(Store.save(), '恢复分叉前数据');
 assert(Store.updateMed(medA2.id, { from: Store.addDays(t, -12) }) === false, '编辑新疗程也不能挪到旧疗程里面去');
 assert(Store.updateMed(medA.id, { from: Store.addDays(t, -9) }) === false, '旧疗程的开始日期不能挪到新疗程之后');
 assert(Store.stopMed(medA.id, Store.addDays(t, -8)) === false, '旧疗程的停用日期不能改到新疗程开始之后（重叠）');

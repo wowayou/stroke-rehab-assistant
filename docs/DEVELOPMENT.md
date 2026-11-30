@@ -97,6 +97,7 @@ stroke-rehab-assistant/
 │   ├── DEVELOPMENT.md    # 本文档（§0 是"改什么去哪里"速查）
 │   ├── CHANGELOG.md      # 变更记录（查"某一版为什么这样改"时再读）
 │   ├── DESIGN-SYSTEM.md  # UI/UX 组件与行为标准
+│   ├── design-system.html # 组件样张（直接引用 css/style.css，双击查看；不随应用部署）
 │   ├── MANUAL-TEST.md    # 真机手测清单（唯一真源）
 │   ├── DOMAIN-MIGRATION.md # 换域名的执行方法
 │   └── RESEARCH.md       # 产品调研结论（需求痛点、循证依据、竞品、设计规范）
@@ -143,6 +144,7 @@ data-exercises.js → data-articles.js → storage.js → charts.js → games.js
     stage: 'sitting',    // 康复阶段 bed|sitting|standing|walking，决定推荐训练
     font: 'normal',      // 字号 normal|large|xlarge
     speechRate: 'slow',  // 朗读语速 slow|mid|fast（默认慢；枚举值在 load() 里消毒）
+    speechVoice: '',     // 指定朗读音色名，''=跟随系统；自由字符串只限长（各机音色不同，机上没有时 Speech 静默回落）
     height: '',          // cm，选填，用于 BMI；只收 50～250（按米填的 1.7 读盘时丢弃）
     targets: {           // 个人目标值（遵医嘱、可调），数字在 load() 里消毒
       bpSys: 140, bpDia: 90, gluFast: 7.0, gluPost: 10.0,
@@ -213,7 +215,7 @@ data-exercises.js → data-articles.js → storage.js → charts.js → games.js
   - **关闭时必须清理**：`closeTrainer()` 负责 `clearInterval` + `Games.stop()` + `Awake.stop()` + `releaseAudio()`，新增异步资源要在这里一并清理。
   - **屏幕常亮与提示音（v0.2.32）**：训练页开着时 `Awake` 请求 Screen Wake Lock（不支持就静默放弃），10 分钟没碰屏幕且不在计时就放掉；页面切走浏览器会自动释放，切回来 `Awake.poke()` 再要。提示音共用一个在点按里创建/恢复的 `AudioContext`（`unlockAudio()`）——iOS 上不在点按里建的 AudioContext 是静音的，计时结束那一声由定时器触发，以前每次新建所以不响。
 - **历史视图**：三个入口都是 `openModal` 弹窗，不占主页面高度——`openVitalHistory(kind)`（趋势图 + 全部记录 + 状态点 + 删除，删除后 `paint()` 重画弹窗并 `renderRecords()` 刷新背后页面）、`openExerciseHistory()`、`openMedHistory()`。血压/血糖/体重的判定统一走 `vitalStatus(kind, v)`（复用 `bpBadge/gluBadge/bmiBadge`），趋势图统一走 `drawVitalChart(kind, canvas, recent)`——**加新指标时改这两个函数即可**。打卡日历 `calendarHTML(n)` 由 `Store.exerciseCalendar(n)` 驱动，训练页与弹窗共用。
-- **补记与修改（v0.2.32）**：服药核对行抽为 `medCheckListHTML(items, date)` + `bindMedChecks(root, date, after)`，今日核对与补记子弹窗共用。`openMedHistory()`/`openExerciseHistory()` 标题带“· 补记”，内容由 `paint()` 生成并 `close.onResume(paint)`；每天一行是整行按钮（`.day-go`/`.hist-day`），点开 `openMedDay(date)`/`openExerciseDay(date)` **子弹窗**（叠在历史上、保留父窗，返回键只关子弹窗）；服药勾选后重建日清单、按药物 id 与排定时间恢复焦点；训练勾选仍原位更新。两者均 `render(currentView, {keepScroll:true})` 刷新背后页。登记前的日子（`beforeTracking`）显“登记前”且不可点。健康记录历史行 = `.rec-open`（点开 `openVitalEdit(kind, id)` 修改弹窗，`updateVital` 保 id 与数组位置）+ 行尾 🗑（`confirmInPlace` 两步确认）；历史分页 60+60。**删除统一用 `confirmInPlace`，不用原生 `confirm()`**（硬约定 #14）。
+- **补记与修改（v0.2.32）**：服药核对行抽为 `medCheckListHTML(items, date)` + `bindMedChecks(root, date, after)`，今日核对与补记子弹窗共用。`openMedHistory()`/`openExerciseHistory()` 标题带“· 补记”，内容由 `paint()` 生成并 `close.onResume(paint)`；每天一行是整行按钮（`.day-go`/`.hist-day`），点开 `openMedDay(date)`/`openExerciseDay(date)` **子弹窗**（叠在历史上、保留父窗，返回键只关子弹窗）；服药勾选后重建日清单、按药物 id 与排定时间恢复焦点；训练勾选仍原位更新。两者均 `render(currentView, {keepScroll:true})` 刷新背后页。登记前的日子（`beforeTracking`）显“登记前”且不可点。健康记录历史行 = `.rec-open`（点开 `openVitalEdit(kind, id)` 修改弹窗，`updateVital` 保 id 与数组位置）+ 行尾「删除」（`confirmInPlace` 两步确认）；历史分页 60+60。**删除统一用 `confirmInPlace`，不用原生 `confirm()`**（硬约定 18）。
 - **服药时间更正（v0.2.36）**：`openMedTimeEdit` 保存前调用 `refreshIfStale()`，再比对打开时的 `medStatusOn(date)` 快照；该日核对/时间/排期已变化则保留输入并拒绝覆盖（仅靠 `save()` 拦不住已经自动同步的新数据）。主页面、日清单及一键核对共用 `medScreenStale`，旧屏幕第一下只刷新；已关闭窗口或切页后的提示条不能再调用旧页面回调。`returnFocusTarget` 按药物 id + 排定时间在当前父层找回焦点。交互以 [DESIGN-SYSTEM §5](DESIGN-SYSTEM.md#5-数据任务与反馈) 为准。
 - **记录时间与键盘流（v0.2.32）**：`bindWhenToggle(prefix)` 维护 `row.dataset.touched`，未改过时小条显“现在 · 修改”（体重“今天”），`whenOf(prefix)` 未改过取保存那刻、改过取输入值；日期 `max=今天`。三表单与修改弹窗共用 `readVital(kind, prefix, when)`。`bindEnterFlow(inputs, onDone)` 设 `enterkeyhint`、回车跳下一框、最后一框 `onDone`（`isComposing`/keyCode 229 时不触发）。
 - **应用内确认与轻震（v0.2.32，硬约定 18）**：`confirmInPlace/tick/bindEnterFlow` 在 `js/app/core.js`；`confirmInPlace` 的确认键点一次后禁用双键（防连点双删）；**`onConfirm()` 返回 `false`（保存失败）时解除禁用、焦点回取消键**（行里无 ✕ 可退，不恢复就卡死；F2 修）；三处调用方失败分支 `return false`。
@@ -226,7 +228,7 @@ data-exercises.js → data-articles.js → storage.js → charts.js → games.js
 
 ### storage.js
 
-纯数据层，无 DOM 依赖（因此可以在 Node 里测试）。公开 API 见文件头部注释和 `return` 清单。**写入 API 先校验再改数据（硬约定 16）**：`addMed/updateMed` 走 `medProblem()`（药名、时间、`from ≤ to`、新旧疗程不重叠），`toggleMed` 只接受当天确实要吃的那一次、不能提前勾，`addVital` 先过与读盘同一套 `VITAL_CLEAN`、拒绝将来日期；不通过就 `refuse(原因)`，界面经 `stored()` 显示 `Store.actionError()`。**服药统计口径见硬约定 8**：今日核对表（`medProgressToday`）数全天；"吃没吃到"（`medAdherence`/`adherence7d`/`medFullDays`）只在"计入日"上算（今天全核对完才计入），登记日 `trackFrom` 之前不算、时间点按 `timesOn` 分版本。`reloadIfChanged()` 供跨页面同步。`save()` 在规范化前检查容量、保存前对照 `persistedRaw` 检测过期快照，失败回滚到 `persistedJSON`；不会自动合并另一标签页的数据。`exportBackup()` 也走解析校验，拒绝不可恢复的文件。改这里必须同步跑 `node test/storage.test.js`。
+纯数据层，无 DOM 依赖（因此可以在 Node 里测试）。公开 API 见文件头部注释和 `return` 清单。**写入 API 先校验再改数据（硬约定 16）**：`addMed/updateMed` 走 `medProblem()`（药名、时间、`from ≤ to`、新旧疗程不重叠、一段旧疗程只接一段新疗程），`toggleMed` 只接受当天确实要吃的那一次、不能提前勾，`addVital` 先过与读盘同一套 `VITAL_CLEAN`、拒绝将来日期；不通过就 `refuse(原因)`，界面经 `stored()` 显示 `Store.actionError()`。**服药统计口径见硬约定 8**：今日核对表（`medProgressToday`）数全天；"吃没吃到"（`medAdherence`/`adherence7d`/`medFullDays`）只在"计入日"上算（今天全核对完才计入），登记日 `trackFrom` 之前不算、时间点按 `timesOn` 分版本。`reloadIfChanged()` 供跨页面同步。`save()` 在规范化前检查容量、保存前对照 `persistedRaw` 检测过期快照，失败回滚到 `persistedJSON`；不会自动合并另一标签页的数据。`exportBackup()` 也走解析校验，拒绝不可恢复的文件。改这里必须同步跑 `node test/storage.test.js`。
 
 服药时间 API：`medTakenAt(medId, time, date=today())` 返回实际 `HH:MM`，未记为 `''`；`setMedTakenAt(medId, time, date, hhmm)` 更正，`hhmm=''` 清时间。写入前验证当天排期（`medsOn × timesOn`）、已核对、合法时分且不是未来；默认采集与清理规则见硬约定 8。`medStatusOn(date).items[].at` 供界面和报告共用；`medAt` 与其他日志一起规范化、限制容量、备份恢复，只有同日同键 `medLog===true` 的合法时间能保留。归属日期仍是该次核对的日期，不另存实际服药日期，跨零点归属未扩展。
 
@@ -374,8 +376,7 @@ node test/overlay.test.js --stress
 # 部署后可把生产地址作为参数，在隔离浏览器中跑同一套回归
 node test/overlay.test.js https://stroke-rehab-assistant.pages.dev/
 
-# 1e) 备份压力回归（40 轮浮层/历史 + 4.8MB 级备份加密恢复）
-node test/overlay.test.js --stress
+# 1e) 备份压力回归（4.8MB 级备份加密恢复；40 轮浮层/历史压力即上面 1d 的 --stress）
 node test/backup-stress.test.js
 
 # 1g) 设置项持久化（字号/语速：不按保存就关掉也必须留住，且回显与实际一致）
@@ -405,7 +406,7 @@ bash test/smoke.sh
 for f in js/*.js; do node --check "$f"; done
 ```
 
-手工回归清单：**唯一真源是 [`docs/MANUAL-TEST.md`](MANUAL-TEST.md)**（52 项，按真机执行顺序分三轮 + P2 选测，含时长预估、新版判据、安全注意与历次实测结果）。
+手工回归清单：**唯一真源是 [`docs/MANUAL-TEST.md`](MANUAL-TEST.md)**（按真机执行顺序分三轮 + P2 选测，另有各版本专项复测；条数以该文件为准，含时长预估、新版判据、安全注意与历次实测结果）。
 
 > 这里**故意不再放第二份清单**。此前本节与 MANUAL-TEST.md 各自维护，已分叉到 41 条 vs 45 条——本节独有 7 项（`?view=` 直达、日历颜色变深、停用药报告小节、朗读不念 HTML 标签、一局游戏、导出可复制、**简笔画的医学确认**）在真机执行版里根本不存在，等于悄悄漏测。这 7 项已于 2026-09-19 合并进 MANUAL-TEST.md。要加测试项就加在那一份里。
 

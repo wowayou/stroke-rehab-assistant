@@ -410,7 +410,7 @@ function renderRecords() {
       </button>
     </div>
   </div>
-  <div class="disclaimer">浅绿为目标区（遵医嘱，可在设置里调整）；140/90 为一般提示线。指南建议多数患者在能耐受时降至 130/80 以下（部分情况例外），你的控制目标以医生要求为准。</div>`;
+  <div class="disclaimer">浅绿为目标区（遵医嘱，可在设置里调整）；140/90 为一般提示线。指南建议多数患者在能耐受时降至 130/80 以下（部分情况例外），您的控制目标以医生要求为准。</div>`;
   $view().innerHTML = html;
 
   $view().querySelectorAll('[data-rectab]').forEach(b => b.onclick = () => {
@@ -793,7 +793,7 @@ function openExport(mode) {
   const handover = mode === 'handover';
   const report = handover ? Store.exportHandover : Store.exportReport;
   const node = nodeFromHTML(`
-    <p class="muted" style="margin-bottom:0.5rem">${handover ? '档案含病史、待确认事项和用药记录。' : '记录含用药和测量数据。'}复制前请核对内容，只发给你信任的人。</p>
+    <p class="muted" style="margin-bottom:0.5rem">${handover ? '档案含病史、待确认事项和用药记录。' : '记录含用药和测量数据。'}复制前请核对内容，只发给您信任的人。</p>
     <textarea id="export-text" class="report-preview" aria-label="报告全文" readonly></textarea>
     <button class="btn block" id="copy-export" style="margin-top:0.7rem">📋 复制全部内容</button>`);
   openModal(handover ? '交接档案' : '导出健康记录', node);

@@ -568,6 +568,11 @@ const Store = (() => {
     if (m.to && !validDate(m.to)) return '停用日期无效，请重新选择';
     if (m.from && m.to && m.from > m.to) return `开始服用日期不能晚于停用日期（${m.to}）`;
     const prev = m.previousCourseId ? data.meds.find(x => x.id === m.previousCourseId) : null;
+    /* 疗程是单链：一段旧疗程只能接一段新疗程（canUndoStop/next 都按单个后继判断）。
+       再接第二段，同一种药会在每日核对里出现两次。只拦"新建或改接"：旧数据里已经分叉的疗程仍可修改、停用或删除。 */
+    const self = selfId ? data.meds.find(x => x.id === selfId) : null;
+    const linking = prev && (!self || self.previousCourseId !== prev.id);
+    if (linking && data.meds.some(x => x.previousCourseId === prev.id && x.id !== selfId)) return '这段疗程已经登记过新疗程，请在清单里最新的那段疗程上操作';
     if (prev && prev.to && m.from && m.from <= prev.to) return `新疗程要从上次停药（${prev.to}）之后开始`;
     const next = selfId ? data.meds.find(x => x.previousCourseId === selfId) : null;
     if (next && next.from && m.from && m.from >= next.from) return `开始日期要早于后面那段新疗程（${next.from}）`;
@@ -658,18 +663,8 @@ const Store = (() => {
   function canUndoStop(id) {
     return !data.meds.some(m => m.previousCourseId === id);
   }
-  /* 医生重新开药：创建一个新疗程，旧疗程保持停用，避免把停药空档
-     重新计成应服/漏服。新疗程不能与旧疗程重叠。 */
-  function restartMed(id, fromDate = today()) {
-    const old = data.meds.find(x => x.id === id);
-    if (!old || !old.to || !validDate(fromDate)) return false;
-    const from = fromDate <= old.to ? addDays(old.to, 1) : fromDate;
-    data.meds.push({
-      id: uid(), name: old.name, dose: old.dose || '', times: [...(old.times || [])],
-      note: old.note || '', from, to: '', trackFrom: today(), timesHistory: [], previousCourseId: old.id,
-    });
-    return save();
-  }
+  /* 医生重新开药 = 登记一段新疗程：界面走 addMed({ ..., previousCourseId })，
+     由 medProblem() 校验不与旧疗程重叠、旧疗程只接一段新疗程。 */
   function isMedStopped(m) { return !!m.to; }
   /* 某天在吃的药：从计数起点（max(from, trackFrom)）起、到 to 止（都含当天）。
      登记之前应用没显示过这药，没有记录≠漏服；缺 from/to 的旧数据以 trackFrom 为准。 */
@@ -1325,7 +1320,7 @@ const Store = (() => {
     exercisesOn, exerciseDaysTotal, activeDates, exerciseCalendar,
     logGame, logGameExercise, gamesOn,
     addMed, updateMed, removeMed, isMedTaken, medTakenAt, setMedTakenAt, toggleMed, checkAllMedsOn, uncheckMedsOn, medProgressToday, adherence7d, medAdherence,
-    stopMed, undoStopMed, restartMed, canUndoStop, isMedStopped, medsOn, activeMeds, stoppedMeds, medCountOn,
+    stopMed, undoStopMed, canUndoStop, isMedStopped, medsOn, activeMeds, stoppedMeds, medCountOn,
     medFullDays, medStatusOn, medHistory,
     addVital, removeVital, updateVital, vitalsSorted, bpToday, vitalDelta,
     handoverSources, saveHandover, removeHandover, handoverSorted, exportHandover,

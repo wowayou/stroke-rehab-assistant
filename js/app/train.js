@@ -111,7 +111,7 @@ function trainHistoryCardHTML() {
       <span>近 4 周</span>
       <span class="cal-legend-scale">少 <i class="cal-dot"></i><i class="cal-dot lv1"></i><i class="cal-dot lv2"></i> 多</span>
     </div>
-    ${'<button class="btn ghost block" id="btn-ex-hist" style="margin-top:0.7rem">📄 每天练了什么 · 补记</button>'}
+    <button class="btn ghost block" id="btn-ex-hist" style="margin-top:0.7rem">📄 每天练了什么 · 补记</button>
     </div>
   </details>`;
 }
@@ -285,6 +285,7 @@ function openTrainer(ex) {
     modeHTML = `<div id="game-box"></div>`;
   }
 
+  const speakBtn = speakBtnHTML('trainer-speak', '听一遍动作要领');
   wrap.innerHTML = `
     <div class="trainer-head">
       <button class="modal-close" id="trainer-back" aria-label="返回">←</button>
@@ -294,7 +295,7 @@ function openTrainer(ex) {
     <div class="trainer-body">
       ${figureHTML(ex)}
       <div class="trainer-goal">${ex.goal}</div>
-      ${speakBtnHTML('trainer-speak', '听一遍动作要领') ? `<div class="speak-row">${speakBtnHTML('trainer-speak', '听一遍动作要领')}</div>` : ''}
+      ${speakBtn ? `<div class="speak-row">${speakBtn}</div>` : ''}
       <div class="trainer-steps">
         <div class="card-title" style="margin-bottom:0.4rem">动作要领</div>
         <ol>${ex.steps.map(s => `<li>${s}</li>`).join('')}</ol>

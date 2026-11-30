@@ -131,6 +131,9 @@ async function click(cdp, selector) {
 }
 
 async function rapidDoubleClick(cdp, selector) {
+  /* 同 click()：先等弹窗上滑动画结束再取坐标。动画中取的坐标在按下时已落到下一个按钮上
+     （「保存这个时间」→「记不清了，不记时间」），曾让用例偶发清空时间或不关闭。两次点击之间仍不等待。 */
+  await cdp.eval("Promise.all(document.getAnimations().filter(a => a.effect?.target?.matches('.modal-mask, .modal-panel, .trainer')).map(a => a.finished.catch(() => {}))).then(() => true)");
   const point = await cdp.eval(`(() => {
     const element = document.querySelector(${JSON.stringify(selector)});
     if (!element) return null;
@@ -466,10 +469,11 @@ async function runOptimizationRegression(cdp) {
     for (const view of ['today','records','train']) {
       await cdp.eval(`App.go('${view}')`);
       for (const open of view==='train' ? [false,true] : [false]) {
-        if (view==='train') await cdp.eval(`document.querySelector('#train-other-stages').open=${open}`);
+        /* 开合箭头有 0.2s 旋转过渡：转到半途时外接框会超出 summary 1~2px，测的是过渡中途而不是最终布局。等过渡结束再量。 */
+        if (view==='train') await cdp.eval(`(() => { document.querySelector('#train-other-stages').open=${open}; return Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))).then(() => true); })()`);
         assert(await cdp.eval('document.documentElement.scrollWidth<=innerWidth'), `${width}/${font}/${view}/${open} 无横向溢出`);
         assert(await cdp.eval(`Array.from(document.querySelectorAll('#view button, #view summary')).filter(el=>!el.closest('details:not([open]) .disclosure-body')).every(el=>{const r=el.getBoundingClientRect();return r.width>=48 && r.height>=48;})`), '新增控件可触达且至少48px');
-        assert(await cdp.eval(`Array.from(document.querySelectorAll('.ci-sub, #btn-rec-history, #train-other-stages summary, .ex-name, .ex-dose')).filter(el=>!el.closest('details:not([open]) .disclosure-body')).every(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1)`), '关键文字完整无裁剪');
+        assert(await cdp.eval(`Array.from(document.querySelectorAll('.ci-sub, #btn-rec-history, #train-other-stages summary, .ex-name, .ex-dose')).filter(el=>!el.closest('details:not([open]) .disclosure-body')).every(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1)`), `${width}/${font}/${view}/${open} 关键文字完整无裁剪`);
         if (cliArgs.includes('--screenshots') && ((width===390 && font==='normal') || (width===320 && font==='xlarge'))) {
           await cdp.eval("hideToast(document.getElementById('toast'))");
           if (view==='train') await cdp.eval("scrollTo(0,scrollY+document.querySelector('#train-other-stages summary').getBoundingClientRect().top-document.querySelector('.app-header').getBoundingClientRect().bottom-12)");

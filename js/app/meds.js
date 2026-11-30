@@ -146,7 +146,6 @@ function openMedTimeEdit(medId, time, date, returnEl, onDone) {
 
 function renderMeds() {
   const meds = Store.data.meds;
-  const ad = Store.adherence7d();
   const ad7 = Store.medAdherence(7);
 
   /* 按时间分组的今日核对表：只列**今天在吃**的药（已停用的不出现在核对表里，
@@ -195,14 +194,14 @@ function renderMeds() {
     ${todayLine}
     ${checkHTML}
   </div>
-  ${ad !== null ? `
+  ${ad7 ? `
   <div class="card">
     <div class="card-title">📊 最近 7 天吃药情况</div>
     ${adBody}
     <div class="muted" style="margin-top:0.5rem">坚持按医嘱服药，是预防再次中风最有效的一件事。</div>
     <details class="disclosure" id="med7-doctor" style="margin-top:0.5rem">
       <summary><span><strong>给医生看的数字</strong><span class="disclosure-hint">按次数算的完成率</span></span><span class="disclosure-arrow" aria-hidden="true"></span></summary>
-      <div class="muted" style="margin-top:0.4rem">按次数算的完成率是 ${ad}%${ad7 && ad7.late > 0 ? `，其中 ${ad7.late} 次为事后补记` : ''}。</div>
+      <div class="muted" style="margin-top:0.4rem">按次数算的完成率是 ${ad7.pct}%${ad7.late > 0 ? `，其中 ${ad7.late} 次为事后补记` : ''}。</div>
     </details>
     <button class="btn ghost block" id="btn-med-hist" style="margin-top:0.7rem">📄 服药历史 · 补记（近14天）</button>
   </div>` : ''}
@@ -431,9 +430,9 @@ function openMedForm(med, seed = null) {
         <div class="sb-title">已停用：${esc(med.from || '')} 至 ${esc(med.to)}</div>
         <div class="muted">这个药已经不在每日核对里了，记录保留着给医生看。</div>
         ${Store.canUndoStop(med.id)
-          ? '<button class="btn outline block" id="med-undo-stop" style="margin-top:0.6rem">停错了，撤销停用</button>'
-          : '<div class="muted" style="margin-top:0.5rem">已经登记了后续新疗程，这段旧停药记录不能再撤销。</div>'}
-        <button class="btn ghost block" id="med-new-course" style="margin-top:0.6rem">医生重新开了，登记新疗程</button>
+          ? `<button class="btn outline block" id="med-undo-stop" style="margin-top:0.6rem">停错了，撤销停用</button>
+        <button class="btn ghost block" id="med-new-course" style="margin-top:0.6rem">医生重新开了，登记新疗程</button>`
+          : '<div class="muted" style="margin-top:0.5rem">已经登记了后续新疗程，这段旧停药记录不能再撤销。要再登记，请在清单里最新的那段疗程上操作。</div>'}
       </div>` : ''}
       ${isEdit && !stopped ? `
       <div class="stop-box">
